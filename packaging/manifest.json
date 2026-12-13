@@ -1,0 +1,16 @@
+{
+    "name": "sovacut.sovadev",
+    "version": "0.1.0-alpha.1",
+    "title": "SovaCut",
+    "description": "Trim and compress local H.264 MP4 videos before sharing.",
+    "maintainer": "SovaDevLabs <76030464+SovaDevLabs@users.noreply.github.com>",
+    "architecture": "@CLICK_ARCH@",
+    "framework": "@CLICK_FRAMEWORK@",
+    "hooks": {
+        "sovacut": {
+            "desktop": "sovacut.desktop",
+            "apparmor": "sovacut.apparmor",
+            "content-hub": "content-hub.json"
+        }
+    }
+}

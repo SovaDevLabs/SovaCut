@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=SovaCut
+Comment=Trim and shrink videos before sharing
+Comment[ru]=Обрежьте и сожмите видео перед отправкой
+Exec=sovacut
+Icon=icon.png
+Terminal=false
+Type=Application
+X-Ubuntu-Touch=true
+X-Ubuntu-Supported-Orientations=portrait
+X-Ubuntu-Splash-Show-Header=false
+X-Ubuntu-Splash-Color=#15161A
+X-Ubuntu-Splash-Image=icon.png

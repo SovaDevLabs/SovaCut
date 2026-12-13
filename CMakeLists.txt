@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+cmake_minimum_required(VERSION 3.16)
+project(SovaCut VERSION 0.1.0 LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+find_package(Qt5 5.15 REQUIRED COMPONENTS Core Concurrent Gui Qml Quick)
+find_program(LRELEASE NAMES lrelease-qt5 lrelease REQUIRED)
+set(SOVACUT_FEEDBACK_URL "https://forums.ubports.com/category/35/app-development" CACHE STRING "Public beta feedback URL")
+set(SOVACUT_BIN "lib/aarch64-linux-gnu/bin")
+
+file(GLOB MEDIA_SOURCES CONFIGURE_DEPENDS src/media*.cpp src/media*.h)
+add_library(session STATIC src/controller.cpp src/controller.h ${MEDIA_SOURCES})
+target_link_libraries(session PUBLIC Qt5::Core Qt5::Concurrent)
+target_include_directories(session PUBLIC src)
+
+file(GLOB UI CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" qml/*.qml)
+set(RES "<RCC><qresource prefix=\"/\">")
+foreach(FILE IN LISTS UI)
+    string(APPEND RES "<file alias=\"${FILE}\">${CMAKE_CURRENT_SOURCE_DIR}/${FILE}</file>")
+endforeach()
+string(APPEND RES "<file alias=\"icon.svg\">${CMAKE_CURRENT_SOURCE_DIR}/packaging/icon.svg</file></qresource></RCC>")
+file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ui.qrc" CONTENT "${RES}")
+add_executable(sovacut src/main.cpp "${CMAKE_CURRENT_BINARY_DIR}/ui.qrc")
+target_compile_definitions(sovacut PRIVATE SOVACUT_FEEDBACK_URL="${SOVACUT_FEEDBACK_URL}")
+target_link_libraries(sovacut PRIVATE session Qt5::Gui Qt5::Quick Qt5::Qml)
+install(TARGETS sovacut RUNTIME DESTINATION ${SOVACUT_BIN})
+
+foreach(lang IN ITEMS ru hub_ru)
+    set(qm "${CMAKE_CURRENT_BINARY_DIR}/${lang}.qm")
+    add_custom_command(OUTPUT "${qm}" COMMAND "${LRELEASE}" "${CMAKE_CURRENT_SOURCE_DIR}/i18n/${lang}.ts" -qm "${qm}" DEPENDS i18n/${lang}.ts)
+    add_custom_target(translate_${lang} ALL DEPENDS "${qm}")
+    install(FILES "${qm}" DESTINATION ${SOVACUT_BIN})
+endforeach()
+
+# Keep both programs next to the executable. Never resolve a codec from PATH.
+set(CODECS "${CMAKE_CURRENT_BINARY_DIR}/codecs")
+set(CROSS "")
+if(NOT CMAKE_HOST_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
+    set(CROSS "aarch64-linux-gnu-")
+endif()
+add_custom_command(OUTPUT "${CODECS}/bin/ffmpeg" "${CODECS}/bin/ffprobe"
+    COMMAND ${CMAKE_COMMAND} -E env "CROSS_COMPILE=${CROSS}" bash "${CMAKE_CURRENT_SOURCE_DIR}/codec/build.sh" "${CODECS}"
+    DEPENDS codec/build.sh codec/README.md VERBATIM)
+add_custom_target(codecs ALL DEPENDS "${CODECS}/bin/ffmpeg" "${CODECS}/bin/ffprobe")
+install(PROGRAMS "${CODECS}/bin/ffmpeg" "${CODECS}/bin/ffprobe" DESTINATION ${SOVACUT_BIN})
+install(DIRECTORY "${CODECS}/licenses" DESTINATION .)
+install(FILES packaging/icon.png packaging/manifest.json packaging/content-hub.json
+              packaging/sovacut.desktop packaging/sovacut.apparmor LICENSE DESTINATION .)
+
+option(SOVACUT_TESTS "Build the media controller test executable" OFF)
+if(SOVACUT_TESTS)
+    add_executable(controller-test tests/controller.cpp)
+    target_link_libraries(controller-test PRIVATE session)
+endif()

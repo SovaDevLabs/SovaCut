@@ -1,0 +1,8 @@
+/build/
+/.work/
+/outputs/
+/lancedb/
+*.user
+*.click
+.DS_Store
+/codec/sources/
